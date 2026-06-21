@@ -8,6 +8,25 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'email']
 
+# سيريلايزر مخصص لإنشاء مستخدم جديد من الـ UI
+class RegisterUserSerializer(serializers.ModelSerializer):
+    # جعل الباسورد حقل للكتابة فقط عشان ما يظهرش في الـ Response لأمان المستخدم
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'email', 'password']
+
+    # دالة مخصصة لإنشاء المستخدم وتشفير الباسورد
+    def create(self, validated_data):
+        user = User.objects.create_user(
+            username=validated_data['username'],
+            email=validated_data.get('email', ''),
+            password=validated_data['password']
+        )
+        return user
+
+
 # 2. سيريلايزر الخاص بالتصنيفات
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -36,6 +55,7 @@ class TaskSerializer(serializers.ModelSerializer):
             'category': {'write_only': True}
         }
 
+
     # جلب القيمة النصية للـ Priority بدلاً من الحرف المفرط
     def get_priority_display(self, obj):
         return obj.get_priority_display()
@@ -43,6 +63,7 @@ class TaskSerializer(serializers.ModelSerializer):
     # --- الـ Validation (التحقق من البيانات) ---
     
     # 1. Field-level validation (على حقل العنوان)
+
     def validate_title(self, value):
         if "test" in value.lower():
             raise serializers.ValidationError("لا يمكنك استخدام كلمة 'test' كعنوان للمهمة!")
